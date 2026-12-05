@@ -47,11 +47,31 @@ proc menuSeparator*(): MenuEntry =
   MenuEntry(isSeparator: true)
 
 
-const menuFontSize = 13'f32
-const menuRowHeight = 26'f32
-const menuPad = 6'f32
-const menuCheckAreaWidth = 16'f32
-const menuShortcutGap = 16'f32
+const menuFontSize* = 13'f32
+const menuRowHeight* = 26'f32
+const menuPad* = 6'f32
+const menuCheckAreaWidth* = 16'f32
+const menuShortcutGap* = 16'f32
+
+
+proc menuContentSize*(entries: seq[MenuEntry]): Vec2 =
+  ## size a menu with these entries would have
+  let font = font_default.withSize(menuFontSize)
+  var maxTextW = 0'f32
+  var maxShortcutW = 0'f32
+  var rowsCount = 0'f32
+  for entry in entries:
+    if entry.isSeparator:
+      rowsCount += 0.5
+    else:
+      rowsCount += 1
+      maxTextW = max(maxTextW, font.layoutBounds(entry.text).x)
+      if entry.shortcut.len > 0:
+        maxShortcutW = max(maxShortcutW, font.layoutBounds(entry.shortcut).x)
+
+  result.x = menuPad * 2 + menuCheckAreaWidth + maxTextW +
+    (if maxShortcutW > 0: menuShortcutGap + maxShortcutW else: 0'f32) + 2
+  result.y = rowsCount * menuRowHeight + menuPad * 2
 
 
 proc adjustButtonSize(this: MenuButton) =
@@ -126,25 +146,13 @@ method init(this: MenuButton) =
       if root.opened[]:  # todo: `if ...: break` syntax for makeLayout
         let font = font_default.withSize(menuFontSize)
         let rowH = menuRowHeight
+        let sz = menuContentSize(root.entries[])
 
         # the dropdown must be above all other menubar content
         layer = after root.root
 
-        var maxTextW = 0'f32
-        var maxShortcutW = 0'f32
-        var rowsCount = 0'f32
-        for entry in root.entries[]:
-          if entry.isSeparator:
-            rowsCount += 0.5
-          else:
-            rowsCount += 1
-            (maxTextW) = max(maxTextW, font.layoutBounds(entry.text).x)
-            if entry.shortcut.len > 0:
-              (maxShortcutW) = max(maxShortcutW, font.layoutBounds(entry.shortcut).x)
-
-        w = menuPad * 2 + menuCheckAreaWidth + maxTextW +
-          (if maxShortcutW > 0: menuShortcutGap + maxShortcutW else: 0'f32) + 2
-        h = rowsCount * rowH + menuPad * 2
+        w = sz.x
+        h = sz.y
         x = 0
         y = parent.h[]
 

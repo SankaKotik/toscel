@@ -8,7 +8,19 @@ let win =
 
 var menuBar: MenuBar
 var modal: ModalOverlay
+var contextMenu: ContextMenu
 var wordWrap = true
+
+
+proc contextMenuEntries(): seq[MenuEntry] =
+  @[
+    MenuEntry(text: "Cut", shortcut: "Ctrl+X"),
+    MenuEntry(text: "Copy", shortcut: "Ctrl+C"),
+    MenuEntry(text: "Paste", shortcut: "Ctrl+V"),
+    menuSeparator(),
+    MenuEntry(text: "Word wrap", checkable: true, checked: proc(): bool = wordWrap, action: proc() = wordWrap = not wordWrap),
+    MenuEntry(text: "Disabled item", disabled: proc(): bool = true),
+  ]
 
 
 win.makeLayout:
@@ -59,6 +71,9 @@ win.makeLayout:
       - Button(text = "Show ModalOverlay"):
         on this.clicked: modal.opened[] = true
 
+      - Button(text = "Open context menu"):
+        on this.clicked: contextMenu.openAtMouse(contextMenuEntries())
+
   - ModalOverlay.new as (modal):
     + this.content:
       w = 300
@@ -74,6 +89,8 @@ win.makeLayout:
         - Button(text = "Close"):
           on this.clicked: modal.opened[] = false
 
+  - ContextMenu.new as (contextMenu)
+
 
 when defined(headless):
   import std/[os]
@@ -86,6 +103,11 @@ when defined(headless):
   menuBar.openedIndex[] = -1
   modal.opened[] = true
   win.saveScreenshot("local_screenshots/gallery_modalOverlay.png")
+
+  modal.opened[] = false
+  contextMenu.open(vec2(40, 320), contextMenuEntries())
+  win.saveScreenshot("local_screenshots/gallery_contextMenu.png")
+  contextMenu.close()
 else:
   when defined(inspector): openInspector win
   run win
